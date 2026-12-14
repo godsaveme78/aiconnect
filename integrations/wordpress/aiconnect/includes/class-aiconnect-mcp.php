@@ -137,11 +137,23 @@ final class AIConnect_Mcp {
 	}
 
 	private static function search_posts( array $arguments ): array {
-		$query = trim( (string) ( $arguments['query'] ?? '' ) );
-		if ( '' === $query ) {
+		// The arguments come from the caller, so their types are the caller's to get wrong: a query that is
+		// not a string is refused, since casting an array to a string warns and searches for "Array", and a
+		// limit that is not a whole number is refused rather than cast, since PHP casts true and a
+		// non-empty array to 1. A limit written as digits is read as the number it names.
+		$query = $arguments['query'] ?? '';
+		if ( ! is_string( $query ) || '' === trim( $query ) ) {
 			return self::tool_error( 'Give the words to search for in query.' );
 		}
-		$limit   = max( 1, min( self::MAX_RESULTS, (int) ( $arguments['limit'] ?? 5 ) ) );
+		$query = trim( $query );
+		$limit = $arguments['limit'] ?? 5;
+		if ( is_string( $limit ) && ctype_digit( $limit ) ) {
+			$limit = (int) $limit;
+		}
+		if ( ! is_int( $limit ) ) {
+			return self::tool_error( 'Give limit as a whole number of matches to return.' );
+		}
+		$limit   = max( 1, min( self::MAX_RESULTS, $limit ) );
 		$entries = self::read_posts(
 			array(
 				's'              => $query,
@@ -156,9 +168,16 @@ final class AIConnect_Mcp {
 	}
 
 	private static function get_post( array $arguments ): array {
-		$id = (int) ( $arguments['id'] ?? 0 );
+		// An id that is not a whole number names no post: casting it would read true and a non-empty array
+		// as post 1, and 1.9 as post 1 too. An id written as digits is read as the number it names.
+		$id = $arguments['id'] ?? 0;
+		if ( is_string( $id ) && ctype_digit( $id ) ) {
+			$id = (int) $id;
+		}
 		// WP_Query reads a p of 0 as no id at all, which would match every post.
-		$entries = $id > 0 ? self::read_posts( array( 'p' => $id ), array( self::class, 'full_entry' ) ) : array();
+		$entries = is_int( $id ) && $id > 0
+			? self::read_posts( array( 'p' => $id ), array( self::class, 'full_entry' ) )
+			: array();
 		if ( ! $entries ) {
 			return self::tool_error( 'No published post or page has this id.' );
 		}
