@@ -8,8 +8,9 @@ export const NOTICE_MARKER = '<!-- peer-review-notice -->';
 
 const TECHNICAL_GUIDANCE = 'The commit you reviewed, the commands you ran and what they printed, what you tested by'
   + ' hand, and the regressions you looked for. Write your text below this line.';
-const DIRECTION_GUIDANCE = 'The number of the rule of the direction in CONTRIBUTING.md that the change follows, and'
-  + ' your arguments. Write your text below this line.';
+const DIRECTION_GUIDANCE = 'Why merging this pull request matters for where the SDK and the apps are going: what it'
+  + ' brings to sites and visitors, the rule of the direction in CONTRIBUTING.md it follows (its number), and why it'
+  + ' breaks none of the others. Write your text below this line.';
 
 // One review section as a fenced block, which GitHub shows with a copy button.
 export function reviewBlock(heading, guidance) {
@@ -26,7 +27,9 @@ export function noticeText({ ruleUrl }) {
       + ' review, including friends, and a new commit needs the two approvals again.',
     '',
     'To review it: click Details next to the Peer review check, click Review changes, paste one of the two blocks'
-      + ' below with its copy button, write your text under it, choose Approve and submit.',
+      + ' below with its copy button, write your text under it, choose Approve and submit. A comment on this pull'
+      + ' request that starts with one of the two blocks and holds your text counts as well, for the latest commit'
+      + ' pushed before you posted it.',
     '',
     reviewBlock(TECHNICAL_HEADING, TECHNICAL_GUIDANCE),
     '',
