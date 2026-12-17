@@ -139,18 +139,14 @@ final class AIConnect_Mcp {
 	private static function search_posts( array $arguments ): array {
 		// The arguments come from the caller, so their types are the caller's to get wrong: a query that is
 		// not a string is refused, since casting an array to a string warns and searches for "Array", and a
-		// limit that is not a whole number is refused rather than cast, since PHP casts true and a
-		// non-empty array to 1. A limit written as digits is read as the number it names.
+		// limit that is not a whole number is refused rather than cast.
 		$query = $arguments['query'] ?? '';
 		if ( ! is_string( $query ) || '' === trim( $query ) ) {
 			return self::tool_error( 'Give the words to search for in query.' );
 		}
 		$query = trim( $query );
-		$limit = $arguments['limit'] ?? 5;
-		if ( is_string( $limit ) && ctype_digit( $limit ) ) {
-			$limit = (int) $limit;
-		}
-		if ( ! is_int( $limit ) ) {
+		$limit = self::whole_number( $arguments['limit'] ?? 5 );
+		if ( null === $limit ) {
 			return self::tool_error( 'Give limit as a whole number of matches to return.' );
 		}
 		$limit   = max( 1, min( self::MAX_RESULTS, $limit ) );
@@ -168,20 +164,31 @@ final class AIConnect_Mcp {
 	}
 
 	private static function get_post( array $arguments ): array {
-		// An id that is not a whole number names no post: casting it would read true and a non-empty array
-		// as post 1, and 1.9 as post 1 too. An id written as digits is read as the number it names.
-		$id = $arguments['id'] ?? 0;
-		if ( is_string( $id ) && ctype_digit( $id ) ) {
-			$id = (int) $id;
-		}
+		// An id that is not a whole number names no post.
+		$id = self::whole_number( $arguments['id'] ?? 0 ) ?? 0;
 		// WP_Query reads a p of 0 as no id at all, which would match every post.
-		$entries = is_int( $id ) && $id > 0
-			? self::read_posts( array( 'p' => $id ), array( self::class, 'full_entry' ) )
-			: array();
+		$entries = $id > 0 ? self::read_posts( array( 'p' => $id ), array( self::class, 'full_entry' ) ) : array();
 		if ( ! $entries ) {
 			return self::tool_error( 'No published post or page has this id.' );
 		}
 		return self::text( self::json( $entries[0] ) );
+	}
+
+	/**
+	 * The whole number an argument gives, as JSON Schema reads an integer: an int, a number with no fractional
+	 * part such as 5.0, which json_decode() reads as a float, or a string of digits. Null for anything else,
+	 * which a cast would turn into a number the caller never gave: true and a non-empty array into 1, 1.9 into 1.
+	 *
+	 * @param mixed $value The argument.
+	 */
+	private static function whole_number( $value ): ?int {
+		if ( is_string( $value ) && ctype_digit( $value ) ) {
+			return (int) $value;
+		}
+		if ( is_float( $value ) && floor( $value ) === $value && abs( $value ) < PHP_INT_MAX ) {
+			return (int) $value;
+		}
+		return is_int( $value ) ? $value : null;
 	}
 
 	/**

@@ -122,6 +122,20 @@ test('the MCP tools refuse arguments of the wrong type instead of casting them',
   expect((await call('get_post', { id: 1.9 })).isError).toBe(true);
   expect((await call('search_posts', { query: ['starter'] })).isError).toBe(true);
   expect((await call('search_posts', { query: 'starter', limit: [1] })).isError).toBe(true);
+
+  // JSON Schema reads 5.0 as the integer 5, and json_decode() reads it as a float. JSON.stringify writes 5.0 as 5,
+  // so these calls are sent as text.
+  const [starter] = JSON.parse((await call('search_posts', { query: 'starter' })).content[0].text);
+  const callText = async (name: string, args: string) => {
+    const response = await request.post(MCP_URL, {
+      headers: { 'Content-Type': 'application/json' },
+      data: `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"${name}","arguments":${args}}}`,
+    });
+    expect(response.ok()).toBeTruthy();
+    return JSON.parse((await response.json()).result.content[0].text);
+  };
+  expect((await callText('get_post', `{"id":${starter.id}.0}`)).title).toBe(POST_TITLE);
+  expect(await callText('search_posts', '{"query":"starter","limit":1.0}')).toHaveLength(1);
 });
 
 test('the MCP server gives a post for members only the text its page shows a visitor', async ({ request }) => {
