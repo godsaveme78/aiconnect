@@ -135,6 +135,7 @@ test('the MCP tools refuse arguments of the wrong type instead of casting them',
     return JSON.parse((await response.json()).result.content[0].text);
   };
   expect((await callText('get_post', `{"id":${starter.id}.0}`)).title).toBe(POST_TITLE);
+  expect((await call('get_post', { id: starter.id, start: true })).isError).toBe(true);
   expect(await callText('search_posts', '{"query":"starter","limit":1.0}')).toHaveLength(1);
 });
 
